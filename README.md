@@ -89,7 +89,7 @@ array; each array task re-sources the same config and calls
 `get_OA_radcurv.py` with `--phi-index` set to its array index, so one
 `sbatch` submission runs the whole phi sweep for that snapshot.
 
-A config sets, at minimum:
+A config sets:
 
 ```bash
 # SLURM
