@@ -1,34 +1,34 @@
 # compute-jet-geometry
 
-Measures the opening angle and radius of curvature of simulated bent radio
-jets from AREPO snapshots, generating mock 150 MHz synchrotron
-projections. Jet geometry is found once per snapshot with a 3D PCA over the
-jet-tracer particles, then the line of sight is swept azimuthally ("phi
-sweep") around the bent-plane to measure the jet's appearance as it would be
-seen from different viewing angles.
-
-## Contents
+This pipeline (get_OA_radcurv.py) measures the opening angle and radius of 
+curvature of simulated bent radio jets from AREPO snapshots, generating mock 
+150 MHz synchrotron projections. The jet geometry is mapped once per snapshot 
+by employing a 3D PCA method over the jet-tracer particles, then the line of 
+sight is swept azimuthally (a "phi sweep") around the bent-plane to measure the 
+jet's appearance as it would be seen from different viewing angles.
 
 ```
-data/                  AREPO snapshots (HDF5)
-configs/                per-snapshot configs, one per data/ snapshot
-get_OA_radcurv.py   main analysis script
-run_local.sh            runs the whole phi sweep locally, no SLURM needed
-submit_OA_radcurv.sh SLURM submission wrapper (phi sweep as a job array)
+configs/                  per-snapshot shell configs, one per snapshot
+get_OA_radcurv.py         main analysis script
+run_local.sh              runs the phi sweep (or a single phi index) locally, no SLURM needed
+submit_OA_radcurv.sh      SLURM submission wrapper (phi sweep as a job array)
 ```
 
 ### Data
 
-Snapshots are from the fiducial `q=0.01` run with additional refinement around the location of the black hole particle:
+**Example snapshots are hosted on Zenodo:**
 
-| snap | file |
-|------|------|
-| 015  | `data/snap_015.hdf5` |
-| 037  | `data/snap_037.hdf5` |
-| 064  | `data/snap_064.hdf5` |
-| 092  | `data/snap_092.hdf5` |
+**Download:** [10.5281/zenodo.25802941](https://zenodo.org/records/25802941)
 
-Each has a matching config in `configs/` (see below).
+Download the four snapshots from that record and place them at:
+
+```bash
+mkdir -p data/highres-0p01-L1e43
+# download snapshot_015.hdf5, snapshot_037.hdf5, snapshot_064.hdf5,
+# snapshot_092.hdf5 from the Zenodo record above into that directory
+```
+
+Each snapshot has a matching config in `configs/` (see below).
 
 ## Requirements
 
@@ -40,7 +40,7 @@ Each has a matching config in `configs/` (see below).
 ## One snapshot, one view
 
 `--phi-index 0` always gives phi = 0, i.e. a line of sight along the
-bend-plane normal — the "true bent-plane" / face-on view of the bend. This
+bent-plane normal - the "true bent-plane" / face-on view of the bend. This
 is the usual case when you just want one clean measurement of a snapshot
 rather than a full viewing-angle sweep.
 
@@ -61,15 +61,15 @@ python get_OA_radcurv.py \
   --plot-file rad_curvature.png
 ```
 
-Run `python make_rad_curvature.py --help` for the full option list (jet-axis
+Run `python get_OA_radcurv.py --help` for the full option list (jet-axis
 PCA radius, projection width, radial cuts, 2D-alignment mode, etc.) — the
 defaults match what the configs below use unless overridden.
 
 ### Full phi sweep, from a config
 
 Each snapshot's config (`configs/snap015.config` etc.) drives a full sweep
-over `N_PHI` viewing angles (`--phi-index` from `0` to `N_PHI - 1`). Use
-**`run_local.sh` by default** — no SLURM required, it just loops over the
+over `N_PHI` viewing angles (set `--phi-index` from `0` to `N_PHI - 1`). Use
+**`run_local.sh` for a 20-sample default** — no SLURM required, it just loops over the
 phi indices on whatever machine you run it on:
 
 ```bash
@@ -84,8 +84,8 @@ through `SBATCH_PARTITION` (set it to a real partition on your cluster), then su
 ./submit_OA_radcurv.sh configs/snap015.config
 ```
 
-This line sources the config and `sbatch`s itself
-as a job array; each array task re-sources the same config and calls
+This line sources the config and commits an `sbatch` as as a job
+array; each array task re-sources the same config and calls
 `get_OA_radcurv.py` with `--phi-index` set to its array index, so one
 `sbatch` submission runs the whole phi sweep for that snapshot.
 
